@@ -4,6 +4,8 @@
 
 Scavenge the Salt Flats, keep your body running, slip past Raiders and Nets, recover three signal parts, and call extraction from The Spire. Ammo is rare. Every round is a small, loud miracle.
 
+**Play in your browser:** https://thumbertraymond-jpg.github.io/dustwake/
+
 ![DUSTWAKE title screen](docs/screenshots/menu.png)
 
 ## Run it locally
