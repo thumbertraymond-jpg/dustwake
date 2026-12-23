@@ -1,0 +1,21 @@
+{
+  "name": "dustwake",
+  "private": true,
+  "version": "1.0.0",
+  "description": "A top-down desert survival game. Scavenge the wastes, manage your vitals, and outwit Raiders and Nets.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  },
+  "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1"
+  }
+}

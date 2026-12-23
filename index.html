@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#120d09" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23120d09'/%3E%3Cpath d='M32 10 54 32 32 54 10 32Z' fill='%23f2bb58'/%3E%3Cpath d='M32 22 42 32 32 42 22 32Z' fill='%23120d09'/%3E%3C/svg%3E"
+    />
+    <meta
+      name="description"
+      content="DUSTWAKE is a top-down desert survival game. Scavenge the wastes, manage health, hunger and water, and outwit Raiders and Nets with scarce, deadly ammo."
+    />
+    <title>DUSTWAKE — Desert Survival</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game" aria-label="DUSTWAKE game world"></canvas>
+      <div id="vignette" aria-hidden="true"></div>
+      <div id="damage-vignette" aria-hidden="true"></div>
+      <div id="net-vignette" aria-hidden="true"></div>
+
+      <!-- ============ IN-GAME HUD ============ -->
+      <div id="hud" class="hud is-off" aria-hidden="true">
+        <!-- Top left: vitals -->
+        <header class="hud-top-left">
+          <div class="brand-mark">
+            <span class="brand-glyph" aria-hidden="true"></span>
+            <span class="brand-name">DUSTWAKE</span>
+            <span class="brand-sub">FIELD HUD / 01</span>
+          </div>
+          <section class="panel vitals" aria-label="Survival vitals">
+            <div class="vital" id="health-row" data-vital="health">
+              <span class="vital-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z" />
+                </svg>
+              </span>
+              <div class="vital-body">
+                <div class="vital-head">
+                  <span class="vital-label">Health</span>
+                  <span class="vital-value"><span id="health-value">100</span><small>%</small></span>
+                </div>
+                <div class="bar"><i id="health-fill" class="bar-fill health"></i></div>
+              </div>
+            </div>
+            <div class="vital" id="hunger-row" data-vital="hunger">
+              <span class="vital-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22V8" />
+                  <path d="M12 8c0-2.1 1.6-3.6 3.7-3.6 0 2.1-1.6 3.6-3.7 3.6Zm0 0c0-2.1-1.6-3.6-3.7-3.6 0 2.1 1.6 3.6 3.7 3.6Zm0 4.2c0-2.1 1.6-3.6 3.7-3.6 0 2.1-1.6 3.6-3.7 3.6Zm0 0c0-2.1-1.6-3.6-3.7-3.6 0 2.1 1.6 3.6 3.7 3.6Zm0 4.2c0-2.1 1.6-3.6 3.7-3.6 0 2.1-1.6 3.6-3.7 3.6Zm0 0c0-2.1-1.6-3.6-3.7-3.6 0 2.1 1.6 3.6 3.7 3.6Z" />
+                </svg>
+              </span>
+              <div class="vital-body">
+                <div class="vital-head">
+                  <span class="vital-label">Hunger</span>
+                  <span class="vital-value"><span id="hunger-value">100</span><small>%</small></span>
+                </div>
+                <div class="bar"><i id="hunger-fill" class="bar-fill hunger"></i></div>
+              </div>
+            </div>
+            <div class="vital" id="water-row" data-vital="water">
+              <span class="vital-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2.7c3.2 3.9 6 7.2 6 11.1a6 6 0 0 1-12 0c0-3.9 2.8-7.2 6-11.1Z" />
+                  <path d="M9.3 14.2a2.8 2.8 0 0 0 2.4 2.7" />
+                </svg>
+              </span>
+              <div class="vital-body">
+                <div class="vital-head">
+                  <span class="vital-label">Water</span>
+                  <span class="vital-value"><span id="water-value">100</span><small>%</small></span>
+                </div>
+                <div class="bar"><i id="water-fill" class="bar-fill water"></i></div>
+              </div>
+            </div>
+          </section>
+        </header>
+
+        <!-- Top center: awareness + objective -->
+        <section class="hud-top-center" aria-label="Awareness and objective">
+          <div id="alert-pill" class="alert-pill state-hidden">
+            <span class="alert-dot" aria-hidden="true"></span>
+            <svg class="alert-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z" />
+              <circle cx="12" cy="12" r="2.7" />
+            </svg>
+            <span id="alert-text" class="alert-text">UNSEEN</span>
+            <span class="alert-meter" aria-hidden="true"><i id="alert-meter-fill"></i></span>
+          </div>
+          <div class="objective panel" id="objective-panel">
+            <div class="objective-head">
+              <span class="eyebrow">Objective</span>
+              <div class="part-pips" id="part-pips" aria-label="Signal parts recovered">
+                <span class="part-pip" data-part="0"></span>
+                <span class="part-pip" data-part="1"></span>
+                <span class="part-pip" data-part="2"></span>
+              </div>
+            </div>
+            <div class="objective-text" id="objective-text">Recover three signal parts</div>
+            <div class="objective-sub" id="objective-sub">Search the three marked signal sites.</div>
+          </div>
+        </section>
+
+        <!-- Top right: actions + minimap -->
+        <section class="hud-top-right" aria-label="Map and system buttons">
+          <div class="hud-actions">
+            <button id="mute-btn" class="icon-btn" type="button" title="Mute sound (M)" aria-label="Mute sound">
+              <svg class="icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 9.5v5h3.4l4.6 3.8V5.7L7.4 9.5H4Z" />
+                <path d="M15.5 9a4.4 4.4 0 0 1 0 6M18.2 6.4a8 8 0 0 1 0 11.2" />
+              </svg>
+              <svg class="icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 9.5v5h3.4l4.6 3.8V5.7L7.4 9.5H4Z" />
+                <path d="m16 9.5 5 5m0-5-5 5" />
+              </svg>
+            </button>
+            <button id="pause-btn" class="icon-btn" type="button" title="Pause (Esc)" aria-label="Pause game">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M8.5 5.5v13M15.5 5.5v13" />
+              </svg>
+            </button>
+          </div>
+          <div class="minimap-wrap panel">
+            <canvas id="minimap" width="400" height="300" aria-label="Mini map of the Salt Flats"></canvas>
+            <div class="minimap-label">
+              <span>The Salt Flats</span>
+              <span id="survived-label">00:00</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Toasts -->
+        <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+        <!-- Bottom left: weapon -->
+        <section class="hud-bottom-left" aria-label="Weapon">
+          <div class="weapon panel" id="weapon-card">
+            <div class="weapon-head">
+              <span class="eyebrow">Salvaged revolver</span>
+              <span class="weapon-tag">Scarce &middot; Lethal</span>
+            </div>
+            <div class="weapon-main">
+              <span id="ammo-count" class="ammo-count">1</span>
+              <span class="ammo-max">/ 6</span>
+              <span class="ammo-label">rounds</span>
+            </div>
+            <div class="chambers" id="chambers" aria-hidden="true">
+              <i class="chamber" data-chamber="0"></i>
+              <i class="chamber" data-chamber="1"></i>
+              <i class="chamber" data-chamber="2"></i>
+              <i class="chamber" data-chamber="3"></i>
+              <i class="chamber" data-chamber="4"></i>
+              <i class="chamber" data-chamber="5"></i>
+            </div>
+            <div class="melee-row">
+              <span class="keycap">RMB</span>
+              <span class="melee-name">Machete</span>
+              <span class="melee-note">quiet &middot; close</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Bottom center: prompt, quickbar, controls -->
+        <section class="hud-bottom-center" aria-label="Supplies and interaction">
+          <div id="prompt" class="prompt is-hidden" role="status">
+            <span class="keycap keycap-big" id="prompt-key">E</span>
+            <div class="prompt-body">
+              <div class="prompt-title" id="prompt-title">Scavenge</div>
+              <div class="prompt-sub" id="prompt-sub">Hold to search</div>
+              <div class="prompt-bar" id="prompt-bar"><i id="prompt-fill"></i></div>
+            </div>
+          </div>
+          <div class="quickbar panel" role="group" aria-label="Supplies">
+            <button class="quick-slot" id="use-water" type="button" title="Drink water (1)">
+              <span class="keycap">1</span>
+              <span class="slot-icon water" aria-hidden="true">
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="10" y="9" width="12" height="18" rx="3.5" />
+                  <path d="M13 9V6.5h6V9M10.5 14h11M12 5h8" />
+                </svg>
+              </span>
+              <span class="slot-meta"><b>Water</b><small>Canteen</small></span>
+              <span class="quick-count" id="water-count">1</span>
+            </button>
+            <button class="quick-slot" id="use-food" type="button" title="Eat rations (2)">
+              <span class="keycap">2</span>
+              <span class="slot-icon food" aria-hidden="true">
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="8" width="14" height="18" rx="2.5" />
+                  <path d="M9 12h14M9 22h14M13 8V6h6v2M13 17h6" />
+                </svg>
+              </span>
+              <span class="slot-meta"><b>Rations</b><small>Protein tin</small></span>
+              <span class="quick-count" id="food-count">1</span>
+            </button>
+            <button class="quick-slot" id="use-medkit" type="button" title="Use medkit (3)">
+              <span class="keycap">3</span>
+              <span class="slot-icon medkit" aria-hidden="true">
+                <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="5.5" y="10" width="21" height="15" rx="3" />
+                  <path d="M12 10V8a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M16 14v7M12.5 17.5h7" />
+                </svg>
+              </span>
+              <span class="slot-meta"><b>Medkit</b><small>Field dressing</small></span>
+              <span class="quick-count" id="medkit-count">0</span>
+            </button>
+          </div>
+          <div class="hud-hint">WASD move &middot; Mouse aim &middot; LMB fire &middot; RMB machete &middot; C crouch &middot; Shift sprint &middot; E scavenge</div>
+        </section>
+
+        <!-- Bottom right: status -->
+        <section class="hud-bottom-right" aria-label="Status">
+          <span id="stance-chip" class="status-chip">Standing</span>
+          <span id="net-chip" class="status-chip danger is-hidden">Netted 0.0s</span>
+        </section>
+      </div>
+
+      <!-- ============ OVERLAY SCREENS ============ -->
+      <div id="overlay" class="overlay">
+        <!-- Menu -->
+        <section id="screen-menu" class="screen screen-menu">
+          <div class="menu-top">
+            <div class="brand-mark light">
+              <span class="brand-glyph" aria-hidden="true"></span>
+              <span class="brand-name">DUSTWAKE</span>
+              <span class="brand-sub">A DESERT SURVIVAL GAME</span>
+            </div>
+            <span class="menu-top-note">Keyboard + mouse &middot; Single player</span>
+          </div>
+
+          <div class="menu-grid">
+            <div class="menu-hero">
+              <div class="kicker"><i></i> The Salt Flats &middot; After the collapse</div>
+              <h1 class="title" aria-label="Dustwake">
+                <span class="title-line">Dust</span>
+                <span class="title-line title-outline">wake</span>
+              </h1>
+              <p class="tagline">The sun takes everything.<br /><em>Take it back.</em></p>
+              <p class="lede">
+                Scavenge a dead desert. Balance blood, hunger and water. Slip past Raiders and Nets &mdash; or drop them with a single, precious round.
+              </p>
+              <div class="menu-cta">
+                <button id="start-btn" class="btn btn-primary" type="button">
+                  <span>Enter the wastes</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" /></svg>
+                </button>
+                <span class="cta-note">One life. No saves.<br />Find three signal parts. Call extraction.</span>
+              </div>
+            </div>
+
+            <aside class="brief" aria-label="Survival brief">
+              <div class="brief-head">
+                <span class="eyebrow">Survival brief</span>
+                <span class="brief-stamp">Read once. Live longer.</span>
+              </div>
+              <article class="brief-item">
+                <span class="brief-num">01</span>
+                <div>
+                  <h3>Keep the body running</h3>
+                  <p>Thirst and hunger fall as you move. At zero, they eat your health. Loot caches and use supplies with <span class="inline-key">1</span> <span class="inline-key">2</span> <span class="inline-key">3</span>.</p>
+                </div>
+              </article>
+              <article class="brief-item">
+                <span class="brief-num">02</span>
+                <div>
+                  <h3>Stay unseen</h3>
+                  <p><b>Raiders</b> hit hard up close. <b>Nets</b> hunt in packs and pin you with weighted nets. Both attack the moment they see you. Crouch with <span class="inline-key">C</span> to shrink their sight.</p>
+                </div>
+              </article>
+              <article class="brief-item">
+                <span class="brief-num">03</span>
+                <div>
+                  <h3>Make every round count</h3>
+                  <p>Ammo is rare. One shot drops any enemy, but the blast brings others running. The machete is quiet &mdash; and slow.</p>
+                </div>
+              </article>
+              <div class="brief-controls">
+                <div><span class="inline-key">WASD</span><span>Move</span></div>
+                <div><span class="inline-key">Mouse</span><span>Aim</span></div>
+                <div><span class="inline-key">LMB</span><span>Fire</span></div>
+                <div><span class="inline-key">RMB</span><span>Machete</span></div>
+                <div><span class="inline-key">E</span><span>Hold to scavenge</span></div>
+                <div><span class="inline-key">Shift</span><span>Sprint</span></div>
+                <div><span class="inline-key">C</span><span>Crouch</span></div>
+                <div><span class="inline-key">Esc</span><span>Pause</span></div>
+              </div>
+            </aside>
+          </div>
+
+          <div class="menu-foot">
+            <span>Sector 09 &middot; Dune sea</span>
+            <span class="menu-foot-center">Heat 44&deg;C &middot; Visibility poor &middot; Rescue unlikely</span>
+            <span>Salvage &amp; survival &middot; v1.0</span>
+          </div>
+        </section>
+
+        <!-- Pause -->
+        <section id="screen-pause" class="screen screen-modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+          <div class="modal-card">
+            <span class="eyebrow">Signal on hold</span>
+            <h2 id="pause-title">Catch your breath.</h2>
+            <p class="modal-sub">The wastes will wait. Probably.</p>
+            <div class="modal-controls">
+              <div><span class="inline-key">WASD</span><span>Move</span></div>
+              <div><span class="inline-key">Mouse</span><span>Aim</span></div>
+              <div><span class="inline-key">LMB</span><span>Fire revolver</span></div>
+              <div><span class="inline-key">RMB</span><span>Swing machete</span></div>
+              <div><span class="inline-key">E</span><span>Hold to scavenge</span></div>
+              <div><span class="inline-key">1 / 2 / 3</span><span>Use supplies</span></div>
+              <div><span class="inline-key">Shift</span><span>Sprint</span></div>
+              <div><span class="inline-key">C</span><span>Toggle crouch</span></div>
+              <div><span class="inline-key">M</span><span>Mute sound</span></div>
+              <div><span class="inline-key">Esc</span><span>Resume</span></div>
+            </div>
+            <div class="modal-actions">
+              <button id="resume-btn" class="btn btn-primary" type="button">Resume run</button>
+              <button id="restart-btn" class="btn btn-ghost" type="button">Restart run</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- End -->
+        <section id="screen-end" class="screen screen-modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="end-title">
+          <div class="modal-card end-card">
+            <span class="eyebrow" id="end-kicker">Run over</span>
+            <h2 id="end-title">You became dust.</h2>
+            <p class="modal-sub" id="end-sub">The desert keeps what it kills.</p>
+            <div class="end-stats" id="end-stats"></div>
+            <div class="modal-actions">
+              <button id="again-btn" class="btn btn-primary" type="button">Run it back</button>
+              <button id="menu-btn" class="btn btn-ghost" type="button">Main menu</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+    <noscript>DUSTWAKE needs JavaScript to run.</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
